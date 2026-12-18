@@ -1,0 +1,102 @@
+diff -ruN a/configure b/configure
+--- a/configure	2026-06-01 09:15:04.000000000 +0000
++++ b/configure	2026-12-18 11:30:46.209274676 +0000
+@@ -3640,7 +3640,16 @@
+ 
+ { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for coqc >= 8.16" >&5
+ printf %s "checking for coqc >= 8.16... " >&6; }
+-if test ! "$COQC"; then COQC=`which ${COQBIN}coqc`; fi
++if test ! "$COQC"; then
++   COQC=`which ${COQBIN}coqc`
++   if test ! "$COQC"; then
++      COQC=`which ${COQBIN}rocq`
++      if test ! "$COQC"; then
++         as_fn_error $? " *** Unable to find Rocq (https://rocq-prover.org/)" "$LINENO" 5
++      fi
++      COQC="$COQC c"
++   fi
++fi
+ COQVERSION=`$COQC -v | sed -n -e 's/^.*version \([0-9][0-9.]*\).*$/\1/p' | awk -F. '{ printf("%d%02d%02d\n", $1,$2,$3); }'`
+ as_arg_v1=$COQVERSION
+ as_arg_v2=81600
+@@ -3734,7 +3743,7 @@
+   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for native development files" >&5
+ printf %s "checking for native development files... " >&6; }
+   if  echo "let _ = (Evd.empty, Big_int_Z.zero_big_int)" > conftest.ml
+-      $OCAMLFIND ocamlopt -rectypes -thread -package coq-core.engine -package zarith -shared conftest.ml -o conftest.cmxs
++      $OCAMLFIND ocamlopt -rectypes -thread -package rocq-runtime.engine -package zarith -shared conftest.ml -o conftest.cmxs
+ then :
+    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+ printf "%s\n" "yes" >&6; }
+@@ -3749,7 +3758,7 @@
+   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for bytecode development files" >&5
+ printf %s "checking for bytecode development files... " >&6; }
+   if  echo "let _ = (Evd.empty, Big_int_Z.zero_big_int)" > conftest.ml
+-      $OCAMLFIND ocamlc -rectypes -thread -package coq-core.engine -package zarith -c conftest.ml -o conftest.cmo
++      $OCAMLFIND ocamlc -rectypes -thread -package rocq-runtime.engine -package zarith -c conftest.ml -o conftest.cmo
+ then :
+    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+ printf "%s\n" "yes" >&6; }
+diff -ruN a/configure.in b/configure.in
+--- a/configure.in	2026-06-01 09:15:04.000000000 +0000
++++ b/configure.in	2026-12-18 11:30:46.209274676 +0000
+@@ -22,7 +22,16 @@
+ 
+ AC_ARG_VAR(COQC, [Rocq compiler command [coqc]])
+ AC_MSG_CHECKING([for coqc >= 8.16])
+-if test ! "$COQC"; then COQC=`which ${COQBIN}coqc`; fi
++if test ! "$COQC"; then
++   COQC=`which ${COQBIN}coqc`
++   if test ! "$COQC"; then
++      COQC=`which ${COQBIN}rocq`
++      if test ! "$COQC"; then
++         AC_MSG_ERROR([ *** Unable to find Rocq (https://rocq-prover.org/)])
++      fi
++      COQC="$COQC c"
++   fi
++fi
+ COQVERSION=[`$COQC -v | sed -n -e 's/^.*version \([0-9][0-9.]*\).*$/\1/p' | awk -F. '{ printf("%d%02d%02d\n", $1,$2,$3); }'`]
+ AX_VERSION_GE([$COQVERSION], [81600],
+   [ AC_MSG_RESULT([$COQC]) ],
+@@ -85,7 +94,7 @@
+   AC_MSG_CHECKING([for native development files])
+   AS_IF(
+     [ echo "let _ = (Evd.empty, Big_int_Z.zero_big_int)" > conftest.ml
+-      $OCAMLFIND ocamlopt -rectypes -thread -package coq-core.engine -package zarith -shared conftest.ml -o conftest.cmxs ],
++      $OCAMLFIND ocamlopt -rectypes -thread -package rocq-runtime.engine -package zarith -shared conftest.ml -o conftest.cmxs ],
+     [ AC_MSG_RESULT(yes) ],
+     [ AC_MSG_RESULT(no)
+       AC_MSG_ERROR([ *** Failed to compile a native OCaml library ]) ])
+@@ -95,7 +104,7 @@
+   AC_MSG_CHECKING([for bytecode development files])
+   AS_IF(
+     [ echo "let _ = (Evd.empty, Big_int_Z.zero_big_int)" > conftest.ml
+-      $OCAMLFIND ocamlc -rectypes -thread -package coq-core.engine -package zarith -c conftest.ml -o conftest.cmo ],
++      $OCAMLFIND ocamlc -rectypes -thread -package rocq-runtime.engine -package zarith -c conftest.ml -o conftest.cmo ],
+     [ AC_MSG_RESULT(yes) ],
+     [ AC_MSG_RESULT(no)
+       AC_MSG_ERROR([ *** Failed to compile a bytecode OCaml library ]) ])
+diff -ruN a/Remakefile.in b/Remakefile.in
+--- a/Remakefile.in	2026-06-01 09:15:04.000000000 +0000
++++ b/Remakefile.in	2026-12-18 11:30:46.209274676 +0000
+@@ -50,7 +50,7 @@
+ 	@COQC@ @COQEXTRAFLAGS@ -q -R src Gappa -I src $<
+ 
+ COQPKGS = clib engine kernel interp lib library parsing pretyping printing proofs tactics toplevel vernac plugins.ltac
+-PACKAGES = $(addprefix -package coq-core., $(COQPKGS)) -package zarith
++PACKAGES = $(addprefix -package rocq-runtime., $(COQPKGS)) -package zarith
+ 
+ src/gappatac.ml: src/gappatac.c Remakefile
+ 	@CPP@ -DCOQVERSION=@COQVERSION@ $< -o $@
+diff -ruN a/src/META.coq-gappa b/src/META.coq-gappa
+--- a/src/META.coq-gappa	2026-06-01 09:15:04.000000000 +0000
++++ b/src/META.coq-gappa	2026-12-18 11:30:46.209274676 +0000
+@@ -1,7 +1,7 @@
+ package "tactic" (
+   directory = "."
+   description = "Coq Gappa"
+-  requires = "coq-core.plugins.ltac"
++  requires = "rocq-runtime.plugins.ltac"
+   archive(byte) = "gappatac.cma"
+   archive(native) = "gappatac.cmxa"
+   plugin(byte) = "gappatac.cma"

@@ -1,0 +1,49 @@
+opam-version: "2.0"
+maintainer: "guillaume.melquiond@inria.fr"
+homepage: "https://coqinterval.gitlabpages.inria.fr/"
+dev-repo: "git+https://gitlab.inria.fr/coqinterval/interval.git"
+bug-reports: "https://gitlab.inria.fr/coqinterval/interval/issues"
+license: "CeCILL-C"
+build: [
+  ["autoconf"] {dev}
+  ["./configure"]
+  ["./remake" "-j%{jobs}%"]
+]
+install: ["./remake" "install"]
+patches: ["pure-rocq.patch"]
+extra-files: [
+  ["pure-rocq.patch" "sha256=c25c5082626aaf3a915d69b54cf79406662b9ca9424eae720a3fe21b678817e6"]
+]
+depends: [
+  "ocaml"
+  "rocq-core" {>= "9.0"}
+  "rocq-stdlib"
+  "rocq-bignums"
+  "coq-flocq" {>= "3.2"}
+  "rocq-mathcomp-ssreflect" {>= "1.12"}
+  "coq-coquelicot" {>= "3.1"}
+  "conf-autoconf" {build & dev}
+  ("conf-g++" {build} | "conf-clang" {build})
+]
+tags: [
+  "keyword:interval arithmetic"
+  "keyword:decision procedure"
+  "keyword:floating-point arithmetic"
+  "keyword:reflexive tactic"
+  "keyword:Taylor models"
+  "category:Mathematics/Real Calculus and Topology"
+  "category:Computer Science/Decision Procedures and Certified Algorithms/Decision procedures"
+  "logpath:Interval"
+  "date:2026-09-16"
+]
+authors: [
+  "Guillaume Melquiond <guillaume.melquiond@inria.fr>"
+  "Érik Martin-Dorel <erik.martin-dorel@irit.fr>"
+  "Pierre Roux <pierre.roux@onera.fr>"
+  "Thomas Sibut-Pinote <thomas.sibut-pinote@inria.fr>"
+]
+synopsis: "A Coq tactic for proving bounds on real-valued expressions automatically"
+url {
+  src: "https://coqinterval.gitlabpages.inria.fr/releases/interval-4.11.5.tar.gz"
+  checksum: "sha512=0b24d5f934c83c80cd5f4e4192da71ccdc270757770c888204c13d252b4a5e2709f8488c080c6e796834d3c004969dd692b230539dcad16b1c6f85d852ec1009"
+}
